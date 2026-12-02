@@ -315,7 +315,7 @@ index 782389bd5cd3..33671e98b824 100644
  M:	Florian Fainelli <florian.fainelli@broadcom.com>
  M:	Ray Jui <rjui@broadcom.com>
 diff --git a/Makefile b/Makefile
-index 28ae92d9d760..9c5d02c52144 100644
+index 77f1458a2a21..9f75ccb5527a 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -359,6 +359,17 @@ ifneq ($(filter install,$(MAKECMDGOALS)),)
@@ -428,10 +428,10 @@ index 1f4ebec68370..4f81fbdb85b5 100644
  };
  
 diff --git a/arch/arm64/Kconfig b/arch/arm64/Kconfig
-index 70994918fab5..82e9d31d471b 100644
+index d353c673826c..767807472135 100644
 --- a/arch/arm64/Kconfig
 +++ b/arch/arm64/Kconfig
-@@ -1574,7 +1574,7 @@ endchoice
+@@ -1612,7 +1612,7 @@ endchoice
  
  config ARM64_FORCE_52BIT
  	bool "Force 52-bit virtual addresses for userspace"
@@ -1154,10 +1154,10 @@ index a670722ddd5a..748d1250a852 100644
  	return ctx.rc;
  }
 diff --git a/drivers/acpi/scan.c b/drivers/acpi/scan.c
-index e8189849eaa6..c8a54ab16ce4 100644
+index ba2f03854591..6a6cf3e53ae3 100644
 --- a/drivers/acpi/scan.c
 +++ b/drivers/acpi/scan.c
-@@ -1796,6 +1796,15 @@ static bool acpi_device_enumeration_by_parent(struct acpi_device *device)
+@@ -1864,6 +1864,15 @@ static bool acpi_device_enumeration_by_parent(struct acpi_device *device)
  	if (!acpi_match_device_ids(device, ignore_serial_bus_ids))
  		return false;
  
