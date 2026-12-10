@@ -1,3 +1,6 @@
+https://gitlab.com/cki-project/kernel-ark/-/commit/50a1d3b6874ec2efcc8e0d8b4f1d848223e9910b
+ 50a1d3b6874ec2efcc8e0d8b4f1d848223e9910b media: ivsc: csi: Add sensor node in bound callback
+
 https://gitlab.com/cki-project/kernel-ark/-/commit/1cc5f432911469b9c3a748d0a5a42154f3479074
  1cc5f432911469b9c3a748d0a5a42154f3479074 btrfs: fix the fsverity callback where unexpected range is verified
 

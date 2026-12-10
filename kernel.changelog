@@ -1,3 +1,9 @@
+* Sun Dec 06 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.8-0]
+- media: ivsc: csi: Add sensor node in bound callback (Arpith Alexander)
+- Remove F43 from release_targets for EOL (Justin M. Forbes)
+- Linux v7.3.8
+Resolves: 
+
 * Mon Nov 30 2026 Augusto Caringi <acaringi@redhat.com> [7.3.7-0]
 - redhat/configs: Enable CONFIG_ARM64_ERRATUM_2738461 (Augusto Caringi)
 - Linux v7.3.7
