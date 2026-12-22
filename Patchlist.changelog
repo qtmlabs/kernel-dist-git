@@ -1,3 +1,6 @@
+https://gitlab.com/cki-project/kernel-ark/-/commit/cec18996054de543a7437613f6a9763e84563ee6
+ cec18996054de543a7437613f6a9763e84563ee6 Revert "usb: pci-quirks: always assert xHCI OS ownership"
+
 https://gitlab.com/cki-project/kernel-ark/-/commit/2ef2cb152fb0b1ba103bc9fa467a7fbcc8d550fc
  2ef2cb152fb0b1ba103bc9fa467a7fbcc8d550fc hwmon: (dell-smm) Add Dell Pro Precision 7 16 PW716260 to fan control whitelist
 

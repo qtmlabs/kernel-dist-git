@@ -34,7 +34,6 @@
  drivers/firmware/efi/libstub/secureboot.c          |  14 +-
  drivers/firmware/efi/secureboot.c                  |  38 ++
  drivers/firmware/raspberrypi.c                     |  25 +
- .../gpu/drm/i915/display/intel_dp_link_training.c  |  16 +-
  drivers/hwmon/dell-smm-hwmon.c                     |   8 +
  drivers/hwtracing/coresight/coresight-etm4x-core.c |  19 +
  drivers/interconnect/qcom/sc8280xp.c               |   2 +
@@ -55,7 +54,6 @@
  drivers/media/i2c/cvs/core.c                       |  14 +-
  drivers/media/i2c/cvs/v4l2.c                       |  82 ---
  drivers/media/pci/intel/ipu-bridge.c               | 189 ++++++-
- drivers/media/pci/intel/ivsc/mei_csi.c             |  15 +-
  drivers/pci/quirks.c                               |  24 +
  drivers/pwm/Kconfig                                |   7 +
  drivers/pwm/Makefile                               |   1 +
@@ -64,6 +62,7 @@
  drivers/rtc/Makefile                               |   1 +
  drivers/rtc/rtc-raspberrypi.c                      | 278 +++++++++++
  drivers/usb/core/hub.c                             |   7 +
+ drivers/usb/host/pci-quirks.c                      |  13 +-
  include/linux/crypto.h                             |   2 +
  include/linux/efi.h                                |  22 +-
  include/linux/generic_pt/common.h                  |   6 +
@@ -81,10 +80,10 @@
  tools/testing/selftests/bpf/DENYLIST.rhel          |  76 +++
  tools/testing/selftests/bpf/Makefile               |   4 +-
  tools/testing/selftests/bpf/prog_tests/ksyms_btf.c |  31 --
- 83 files changed, 3039 insertions(+), 228 deletions(-)
+ 82 files changed, 3022 insertions(+), 227 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml b/Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml
-index 2729a542c4f3..7ad6583f7fae 100644
+index 2729a542c4f35..7ad6583f7fae0 100644
 --- a/Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml
 +++ b/Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml
 @@ -29,6 +29,12 @@ properties:
@@ -101,7 +100,7 @@ index 2729a542c4f3..7ad6583f7fae 100644
          items:
            - enum:
 diff --git a/Documentation/devicetree/bindings/display/brcm,bcm2835-hvs.yaml b/Documentation/devicetree/bindings/display/brcm,bcm2835-hvs.yaml
-index 9aca38a58a16..8f8aae9f3788 100644
+index 9aca38a58a162..8f8aae9f37887 100644
 --- a/Documentation/devicetree/bindings/display/brcm,bcm2835-hvs.yaml
 +++ b/Documentation/devicetree/bindings/display/brcm,bcm2835-hvs.yaml
 @@ -35,6 +35,9 @@ properties:
@@ -116,7 +115,7 @@ index 9aca38a58a16..8f8aae9f3788 100644
    - reg
 diff --git a/Documentation/devicetree/bindings/iommu/brcm,bcm2712-iommu.yaml b/Documentation/devicetree/bindings/iommu/brcm,bcm2712-iommu.yaml
 new file mode 100644
-index 000000000000..5ca8ce469ec3
+index 0000000000000..5ca8ce469ec31
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/iommu/brcm,bcm2712-iommu.yaml
 @@ -0,0 +1,54 @@
@@ -176,7 +175,7 @@ index 000000000000..5ca8ce469ec3
 +    };
 diff --git a/Documentation/devicetree/bindings/iommu/brcm,bcm2712-iommuc.yaml b/Documentation/devicetree/bindings/iommu/brcm,bcm2712-iommuc.yaml
 new file mode 100644
-index 000000000000..47c584ad667a
+index 0000000000000..47c584ad667ae
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/iommu/brcm,bcm2712-iommuc.yaml
 @@ -0,0 +1,40 @@
@@ -222,7 +221,7 @@ index 000000000000..47c584ad667a
 +    };
 diff --git a/Documentation/devicetree/bindings/pwm/raspberrypi,rp1-pwm.yaml b/Documentation/devicetree/bindings/pwm/raspberrypi,rp1-pwm.yaml
 new file mode 100644
-index 000000000000..be020583fd0b
+index 0000000000000..be020583fd0ba
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/pwm/raspberrypi,rp1-pwm.yaml
 @@ -0,0 +1,66 @@
@@ -293,7 +292,7 @@ index 000000000000..be020583fd0b
 +      #pwm-cells = <3>;
 +    };
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 782389bd5cd3..33671e98b824 100644
+index 782389bd5cd3d..33671e98b8240 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
 @@ -5167,6 +5167,18 @@ N:	bcm2712
@@ -316,7 +315,7 @@ index 782389bd5cd3..33671e98b824 100644
  M:	Florian Fainelli <florian.fainelli@broadcom.com>
  M:	Ray Jui <rjui@broadcom.com>
 diff --git a/Makefile b/Makefile
-index 28af20dd07c0..23a67bb66a84 100644
+index ffe0993fbed44..e6b6a064040ba 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -359,6 +359,17 @@ ifneq ($(filter install,$(MAKECMDGOALS)),)
@@ -386,7 +385,7 @@ index 28af20dd07c0..23a67bb66a84 100644
  	@:
  
 diff --git a/arch/arm/boot/dts/broadcom/bcm2711-rpi-cm4-io.dts b/arch/arm/boot/dts/broadcom/bcm2711-rpi-cm4-io.dts
-index 1f4ebec68370..4f81fbdb85b5 100644
+index 1f4ebec68370c..4f81fbdb85b56 100644
 --- a/arch/arm/boot/dts/broadcom/bcm2711-rpi-cm4-io.dts
 +++ b/arch/arm/boot/dts/broadcom/bcm2711-rpi-cm4-io.dts
 @@ -7,6 +7,10 @@
@@ -429,7 +428,7 @@ index 1f4ebec68370..4f81fbdb85b5 100644
  };
  
 diff --git a/arch/arm64/Kconfig b/arch/arm64/Kconfig
-index d353c673826c..767807472135 100644
+index d353c673826ce..7678074721353 100644
 --- a/arch/arm64/Kconfig
 +++ b/arch/arm64/Kconfig
 @@ -1612,7 +1612,7 @@ endchoice
@@ -442,7 +441,7 @@ index d353c673826c..767807472135 100644
  	  For systems with 52-bit userspace VAs enabled, the kernel will attempt
  	  to maintain compatibility with older software by providing 48-bit VAs
 diff --git a/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b-base.dtsi b/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b-base.dtsi
-index d998bfae91ac..e5030da60f9e 100644
+index d998bfae91acb..e5030da60f9e7 100644
 --- a/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b-base.dtsi
 +++ b/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b-base.dtsi
 @@ -3,6 +3,7 @@
@@ -466,7 +465,7 @@ index d998bfae91ac..e5030da60f9e 100644
  	clocks = <&firmware_clocks 4>, <&firmware_clocks 16>;
  	clock-names = "core", "disp";
 diff --git a/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b.dts b/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b.dts
-index 0fc57e72632e..75b262e292cd 100644
+index 0fc57e72632ed..75b262e292cdd 100644
 --- a/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b.dts
 +++ b/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b.dts
 @@ -64,11 +64,31 @@ phy1: ethernet-phy@1 {
@@ -523,7 +522,7 @@ index 0fc57e72632e..75b262e292cd 100644
  	pinctrl-0 = <&usb_vbus_default_state>;
  	pinctrl-names = "default";
 diff --git a/arch/arm64/boot/dts/broadcom/bcm2712.dtsi b/arch/arm64/boot/dts/broadcom/bcm2712.dtsi
-index a2c71a4355bf..edae2f3584a8 100644
+index a2c71a4355bff..edae2f3584a8d 100644
 --- a/arch/arm64/boot/dts/broadcom/bcm2712.dtsi
 +++ b/arch/arm64/boot/dts/broadcom/bcm2712.dtsi
 @@ -10,6 +10,15 @@ / {
@@ -649,7 +648,7 @@ index a2c71a4355bf..edae2f3584a8 100644
 +	};
  };
 diff --git a/arch/arm64/boot/dts/broadcom/rp1-common.dtsi b/arch/arm64/boot/dts/broadcom/rp1-common.dtsi
-index 16f535939583..980a5f3b231e 100644
+index 16f5359395835..980a5f3b231e5 100644
 --- a/arch/arm64/boot/dts/broadcom/rp1-common.dtsi
 +++ b/arch/arm64/boot/dts/broadcom/rp1-common.dtsi
 @@ -26,6 +26,125 @@ rp1_clocks: clocks@40018000 {
@@ -796,7 +795,7 @@ index 16f535939583..980a5f3b231e 100644
  	};
  
 diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
-index 29c6100f0c50..fecb897b1457 100644
+index 29c6100f0c50b..fecb897b14571 100644
 --- a/arch/arm64/kernel/setup.c
 +++ b/arch/arm64/kernel/setup.c
 @@ -32,6 +32,8 @@
@@ -848,7 +847,7 @@ index 29c6100f0c50..fecb897b1457 100644
  
  	arm64_memblock_init();
 diff --git a/arch/s390/include/asm/ipl.h b/arch/s390/include/asm/ipl.h
-index b0d00032479d..afb9544fb007 100644
+index b0d00032479d6..afb9544fb0074 100644
 --- a/arch/s390/include/asm/ipl.h
 +++ b/arch/s390/include/asm/ipl.h
 @@ -139,6 +139,7 @@ int ipl_report_add_component(struct ipl_report *report, struct kexec_buf *kbuf,
@@ -860,7 +859,7 @@ index b0d00032479d..afb9544fb007 100644
  /*
   * DIAG 308 support
 diff --git a/arch/s390/kernel/ipl.c b/arch/s390/kernel/ipl.c
-index b1e798f8e1dd..c11298f71f62 100644
+index b1e798f8e1dd6..c11298f71f62e 100644
 --- a/arch/s390/kernel/ipl.c
 +++ b/arch/s390/kernel/ipl.c
 @@ -2551,3 +2551,8 @@ int ipl_report_free(struct ipl_report *report)
@@ -873,7 +872,7 @@ index b1e798f8e1dd..c11298f71f62 100644
 +	return !!ipl_secure_flag;
 +}
 diff --git a/arch/s390/kernel/setup.c b/arch/s390/kernel/setup.c
-index b60284328fe3..e4d37b08ca29 100644
+index b60284328fe3d..e4d37b08ca295 100644
 --- a/arch/s390/kernel/setup.c
 +++ b/arch/s390/kernel/setup.c
 @@ -47,6 +47,7 @@
@@ -895,7 +894,7 @@ index b60284328fe3..e4d37b08ca29 100644
  	/* boot_command_line has been already set up in early.c */
  	*cmdline_p = boot_command_line;
 diff --git a/arch/x86/kernel/setup.c b/arch/x86/kernel/setup.c
-index cda6adb9f69c..3c35792b0353 100644
+index cda6adb9f69c4..3c35792b03530 100644
 --- a/arch/x86/kernel/setup.c
 +++ b/arch/x86/kernel/setup.c
 @@ -23,6 +23,7 @@
@@ -942,7 +941,7 @@ index cda6adb9f69c..3c35792b0353 100644
  	reserve_initrd();
  
 diff --git a/crypto/akcipher.c b/crypto/akcipher.c
-index 630bb19738be..8da7eedce31e 100644
+index 630bb19738beb..8da7eedce31e4 100644
 --- a/crypto/akcipher.c
 +++ b/crypto/akcipher.c
 @@ -138,8 +138,7 @@ int crypto_register_akcipher(struct akcipher_alg *alg)
@@ -956,7 +955,7 @@ index 630bb19738be..8da7eedce31e 100644
  		alg->set_priv_key = akcipher_default_set_key;
  
 diff --git a/crypto/algif_hash.c b/crypto/algif_hash.c
-index 6e8b5fb82a7f..0d3ec5760de6 100644
+index 6e8b5fb82a7f1..0d3ec5760de60 100644
 --- a/crypto/algif_hash.c
 +++ b/crypto/algif_hash.c
 @@ -23,7 +23,7 @@ static const struct af_alg_allowlist_entry hash_allowlist[] = {
@@ -969,7 +968,7 @@ index 6e8b5fb82a7f..0d3ec5760de6 100644
  	{ "md5" }, /* iwd */
  	{ "sha1", AF_ALG_UNPRIVILEGED }, /* iwd, iproute2 < 7.0 */
 diff --git a/crypto/dh.c b/crypto/dh.c
-index 7ad4768716c8..01ccc24db074 100644
+index 7ad4768716c89..01ccc24db074a 100644
 --- a/crypto/dh.c
 +++ b/crypto/dh.c
 @@ -227,10 +227,35 @@ static int dh_compute_value(struct kpp_request *req)
@@ -1009,7 +1008,7 @@ index 7ad4768716c8..01ccc24db074 100644
  	}
  
 diff --git a/crypto/seqiv.c b/crypto/seqiv.c
-index 678bb4145d78..fcc059e7d3db 100644
+index 678bb4145d783..fcc059e7d3db5 100644
 --- a/crypto/seqiv.c
 +++ b/crypto/seqiv.c
 @@ -123,6 +123,19 @@ static int seqiv_aead_decrypt(struct aead_request *req)
@@ -1042,7 +1041,7 @@ index 678bb4145d78..fcc059e7d3db 100644
  
  	inst->alg.base.cra_ctxsize = sizeof(struct aead_geniv_ctx);
 diff --git a/crypto/sig.c b/crypto/sig.c
-index 7d2048da5c3a..6b4e2163fcc5 100644
+index 7d2048da5c3af..6b4e2163fcc5b 100644
 --- a/crypto/sig.c
 +++ b/crypto/sig.c
 @@ -112,8 +112,7 @@ static int sig_prepare_alg(struct sig_alg *alg)
@@ -1056,7 +1055,7 @@ index 7d2048da5c3a..6b4e2163fcc5 100644
  		alg->verify = sig_default_verify;
  	if (!alg->set_priv_key)
 diff --git a/crypto/testmgr.c b/crypto/testmgr.c
-index 9419d61d0602..1c2e3469be5f 100644
+index 9419d61d06027..1c2e3469be5f0 100644
 --- a/crypto/testmgr.c
 +++ b/crypto/testmgr.c
 @@ -3831,7 +3831,7 @@ static int test_akcipher_one(struct crypto_akcipher *tfm,
@@ -1093,7 +1092,7 @@ index 9419d61d0602..1c2e3469be5f 100644
  			.kpp = __VECS(ecdh_p384_tv_template)
  		}
 diff --git a/drivers/acpi/apei/hest.c b/drivers/acpi/apei/hest.c
-index 20d757687e3d..90a13f20f052 100644
+index 20d757687e3d9..90a13f20f052b 100644
 --- a/drivers/acpi/apei/hest.c
 +++ b/drivers/acpi/apei/hest.c
 @@ -142,6 +142,14 @@ static int apei_hest_parse(apei_hest_func_t func, void *data)
@@ -1112,7 +1111,7 @@ index 20d757687e3d..90a13f20f052 100644
  	for (i = 0; i < hest_tab->error_source_count; i++) {
  		len = hest_esrc_len(hest_hdr);
 diff --git a/drivers/acpi/irq.c b/drivers/acpi/irq.c
-index a670722ddd5a..748d1250a852 100644
+index a670722ddd5a0..748d1250a8526 100644
 --- a/drivers/acpi/irq.c
 +++ b/drivers/acpi/irq.c
 @@ -144,6 +144,7 @@ struct acpi_irq_parse_one_ctx {
@@ -1155,7 +1154,7 @@ index a670722ddd5a..748d1250a852 100644
  	return ctx.rc;
  }
 diff --git a/drivers/acpi/scan.c b/drivers/acpi/scan.c
-index ba2f03854591..6a6cf3e53ae3 100644
+index ba2f03854591f..6a6cf3e53ae3f 100644
 --- a/drivers/acpi/scan.c
 +++ b/drivers/acpi/scan.c
 @@ -1864,6 +1864,15 @@ static bool acpi_device_enumeration_by_parent(struct acpi_device *device)
@@ -1175,7 +1174,7 @@ index ba2f03854591..6a6cf3e53ae3 100644
  	acpi_dev_get_resources(device, &resource_list,
  			       acpi_check_serial_bus_slave,
 diff --git a/drivers/ata/libahci.c b/drivers/ata/libahci.c
-index 222af8d9fc01..821cac584524 100644
+index 222af8d9fc013..821cac5845249 100644
 --- a/drivers/ata/libahci.c
 +++ b/drivers/ata/libahci.c
 @@ -727,6 +727,24 @@ int ahci_stop_engine(struct ata_port *ap)
@@ -1204,7 +1203,7 @@ index 222af8d9fc01..821cac584524 100644
  	tmp = ata_wait_register(ap, port_mmio + PORT_CMD,
  				PORT_CMD_LIST_ON, PORT_CMD_LIST_ON, 1, 500);
 diff --git a/drivers/char/ipmi/ipmi_dmi.c b/drivers/char/ipmi/ipmi_dmi.c
-index 505e32911c34..26f7ee0ccf40 100644
+index 505e32911c34c..26f7ee0ccf406 100644
 --- a/drivers/char/ipmi/ipmi_dmi.c
 +++ b/drivers/char/ipmi/ipmi_dmi.c
 @@ -215,6 +215,21 @@ static int __init scan_for_dmi_ipmi(void)
@@ -1230,7 +1229,7 @@ index 505e32911c34..26f7ee0ccf40 100644
  		dmi_decode_ipmi((const struct dmi_header *) dev->device_data);
  
 diff --git a/drivers/char/ipmi/ipmi_msghandler.c b/drivers/char/ipmi/ipmi_msghandler.c
-index 152dd6b5bb27..e1ceb726eb51 100644
+index 152dd6b5bb276..e1ceb726eb511 100644
 --- a/drivers/char/ipmi/ipmi_msghandler.c
 +++ b/drivers/char/ipmi/ipmi_msghandler.c
 @@ -34,6 +34,7 @@
@@ -1265,7 +1264,7 @@ index 152dd6b5bb27..e1ceb726eb51 100644
  	rv = ipmi_register_driver();
  	mutex_unlock(&ipmi_interfaces_mutex);
 diff --git a/drivers/firmware/efi/Makefile b/drivers/firmware/efi/Makefile
-index 8efbcf699e4f..96d5a1ca981d 100644
+index 8efbcf699e4ff..96d5a1ca981df 100644
 --- a/drivers/firmware/efi/Makefile
 +++ b/drivers/firmware/efi/Makefile
 @@ -25,6 +25,7 @@ subdir-$(CONFIG_EFI_STUB)		+= libstub
@@ -1277,7 +1276,7 @@ index 8efbcf699e4f..96d5a1ca981d 100644
  obj-$(CONFIG_EFI_RCI2_TABLE)		+= rci2-table.o
  obj-$(CONFIG_EFI_EMBEDDED_FIRMWARE)	+= embedded-firmware.o
 diff --git a/drivers/firmware/efi/efi.c b/drivers/firmware/efi/efi.c
-index 0327a39d31fa..5b5332b4de78 100644
+index 5c9025bd428e9..0599ddf0fdde6 100644
 --- a/drivers/firmware/efi/efi.c
 +++ b/drivers/firmware/efi/efi.c
 @@ -33,6 +33,7 @@
@@ -1288,7 +1287,7 @@ index 0327a39d31fa..5b5332b4de78 100644
  
  #include <asm/early_ioremap.h>
  
-@@ -1017,40 +1018,101 @@ int efi_mem_type(unsigned long phys_addr)
+@@ -1013,40 +1014,101 @@ int efi_mem_type(unsigned long phys_addr)
  	return md.type;
  }
  
@@ -1422,7 +1421,7 @@ index 0327a39d31fa..5b5332b4de78 100644
  EXPORT_SYMBOL_GPL(efi_status_to_err);
  
 diff --git a/drivers/firmware/efi/libstub/fdt.c b/drivers/firmware/efi/libstub/fdt.c
-index f01450b49975..db12fcc9580d 100644
+index f01450b499754..db12fcc9580db 100644
 --- a/drivers/firmware/efi/libstub/fdt.c
 +++ b/drivers/firmware/efi/libstub/fdt.c
 @@ -132,6 +132,11 @@ static efi_status_t update_fdt(void *orig_fdt, unsigned long orig_fdt_size,
@@ -1438,7 +1437,7 @@ index f01450b49975..db12fcc9580d 100644
  	fdt_pack(fdt);
  
 diff --git a/drivers/firmware/efi/libstub/secureboot.c b/drivers/firmware/efi/libstub/secureboot.c
-index 516f4f0069bd..380354755108 100644
+index 516f4f0069bd2..380354755108b 100644
 --- a/drivers/firmware/efi/libstub/secureboot.c
 +++ b/drivers/firmware/efi/libstub/secureboot.c
 @@ -29,10 +29,13 @@ enum efi_secureboot_mode efi_get_secureboot(void)
@@ -1475,7 +1474,7 @@ index 516f4f0069bd..380354755108 100644
  }
 diff --git a/drivers/firmware/efi/secureboot.c b/drivers/firmware/efi/secureboot.c
 new file mode 100644
-index 000000000000..de0a3714a5d4
+index 0000000000000..de0a3714a5d44
 --- /dev/null
 +++ b/drivers/firmware/efi/secureboot.c
 @@ -0,0 +1,38 @@
@@ -1518,7 +1517,7 @@ index 000000000000..de0a3714a5d4
 +	}
 +}
 diff --git a/drivers/firmware/raspberrypi.c b/drivers/firmware/raspberrypi.c
-index 0aa322e9a2e7..ab1c77aeb199 100644
+index 0aa322e9a2e73..ab1c77aeb199c 100644
 --- a/drivers/firmware/raspberrypi.c
 +++ b/drivers/firmware/raspberrypi.c
 @@ -24,6 +24,7 @@
@@ -1574,60 +1573,8 @@ index 0aa322e9a2e7..ab1c77aeb199 100644
  
  	rpi_firmware_put(fw);
  }
-diff --git a/drivers/gpu/drm/i915/display/intel_dp_link_training.c b/drivers/gpu/drm/i915/display/intel_dp_link_training.c
-index 9a692f4fdfee..d77f971d9ad1 100644
---- a/drivers/gpu/drm/i915/display/intel_dp_link_training.c
-+++ b/drivers/gpu/drm/i915/display/intel_dp_link_training.c
-@@ -773,11 +773,14 @@ static u8 intel_dp_phy_preemph_max(struct intel_dp *intel_dp,
- }
- 
- static bool has_per_lane_signal_levels(struct intel_dp *intel_dp,
-+				       const struct intel_crtc_state *crtc_state,
- 				       enum drm_dp_phy dp_phy)
- {
- 	struct intel_display *display = to_intel_display(intel_dp);
- 
--	return !intel_dp_phy_is_downstream_of_source(intel_dp, dp_phy) ||
-+	/* UHBR training always adjusts the source PHY, even with LTTPRs. */
-+	return (!intel_dp_is_uhbr(crtc_state) &&
-+		!intel_dp_phy_is_downstream_of_source(intel_dp, dp_phy)) ||
- 		DISPLAY_VER(display) >= 10 || display->platform.broxton;
- }
- 
-@@ -790,7 +793,7 @@ static u8 intel_dp_get_lane_adjust_tx_ffe_preset(struct intel_dp *intel_dp,
- {
- 	u8 tx_ffe = 0;
- 
--	if (has_per_lane_signal_levels(intel_dp, dp_phy)) {
-+	if (has_per_lane_signal_levels(intel_dp, crtc_state, dp_phy)) {
- 		lane = min(lane, crtc_state->lane_count - 1);
- 		tx_ffe = drm_dp_get_adjust_tx_ffe_preset(link_status, lane);
- 	} else {
-@@ -813,7 +816,7 @@ static u8 intel_dp_get_lane_adjust_vswing_preemph(struct intel_dp *intel_dp,
- 	u8 voltage_max;
- 	u8 preemph_max;
- 
--	if (has_per_lane_signal_levels(intel_dp, dp_phy)) {
-+	if (has_per_lane_signal_levels(intel_dp, crtc_state, dp_phy)) {
- 		lane = min(lane, crtc_state->lane_count - 1);
- 
- 		v = drm_dp_get_adjust_request_voltage(link_status, lane);
-@@ -1019,7 +1022,12 @@ void intel_dp_set_signal_levels(struct intel_dp *intel_dp,
- 		       TRAIN_SET_PREEMPH_ARGS(intel_dp->train_set));
- 	}
- 
--	if (intel_dp_phy_is_downstream_of_source(intel_dp, dp_phy))
-+	/*
-+	 * UHBR links use transparent training, so the source PHY must be
-+	 * programmed during the DPRX training phase even with LTTPRs present.
-+	 */
-+	if (intel_dp_is_uhbr(crtc_state) ||
-+	    intel_dp_phy_is_downstream_of_source(intel_dp, dp_phy))
- 		encoder->set_signal_levels(encoder, crtc_state);
- }
- 
 diff --git a/drivers/hwmon/dell-smm-hwmon.c b/drivers/hwmon/dell-smm-hwmon.c
-index 6c19d2d67011..4fbeb88c5556 100644
+index 6c19d2d670112..4fbeb88c5556b 100644
 --- a/drivers/hwmon/dell-smm-hwmon.c
 +++ b/drivers/hwmon/dell-smm-hwmon.c
 @@ -1664,6 +1664,14 @@ static const struct dmi_system_id i8k_whitelist_fan_control[] __initconst = {
@@ -1646,7 +1593,7 @@ index 6c19d2d67011..4fbeb88c5556 100644
  };
  
 diff --git a/drivers/hwtracing/coresight/coresight-etm4x-core.c b/drivers/hwtracing/coresight/coresight-etm4x-core.c
-index 61e9971bdc6b..63286558662e 100644
+index 61e9971bdc6b9..63286558662ed 100644
 --- a/drivers/hwtracing/coresight/coresight-etm4x-core.c
 +++ b/drivers/hwtracing/coresight/coresight-etm4x-core.c
 @@ -12,6 +12,7 @@
@@ -1697,7 +1644,7 @@ index 61e9971bdc6b..63286558662e 100644
  	platform_driver_unregister(&etm4_platform_driver);
  	etm4_pm_clear();
 diff --git a/drivers/interconnect/qcom/sc8280xp.c b/drivers/interconnect/qcom/sc8280xp.c
-index 15e284fcd89a..9b0221938188 100644
+index 15e284fcd89a8..9b0221938188b 100644
 --- a/drivers/interconnect/qcom/sc8280xp.c
 +++ b/drivers/interconnect/qcom/sc8280xp.c
 @@ -1988,6 +1988,7 @@ static struct qcom_icc_bcm bcm_cn0 = {
@@ -1717,7 +1664,7 @@ index 15e284fcd89a..9b0221938188 100644
  	.nodes = { &qns_pcie_gem_noc },
  };
 diff --git a/drivers/iommu/Kconfig b/drivers/iommu/Kconfig
-index 6e07bd69467a..de85fba9c0a7 100644
+index 6e07bd69467a3..de85fba9c0a7e 100644
 --- a/drivers/iommu/Kconfig
 +++ b/drivers/iommu/Kconfig
 @@ -386,6 +386,21 @@ config VSI_IOMMU
@@ -1743,7 +1690,7 @@ index 6e07bd69467a..de85fba9c0a7 100644
  	bool "Debug IOMMU mappings against page allocations"
  	depends on DEBUG_PAGEALLOC && IOMMU_API && PAGE_EXTENSION
 diff --git a/drivers/iommu/Makefile b/drivers/iommu/Makefile
-index 2f05725eaab1..29a26d2a3af1 100644
+index 2f05725eaab18..29a26d2a3af12 100644
 --- a/drivers/iommu/Makefile
 +++ b/drivers/iommu/Makefile
 @@ -37,4 +37,5 @@ obj-$(CONFIG_IOMMU_IOPF) += io-pgfault.o
@@ -1754,7 +1701,7 @@ index 2f05725eaab1..29a26d2a3af1 100644
  obj-$(CONFIG_IOMMU_DEBUG_PAGEALLOC) += iommu-debug-pagealloc.o
 diff --git a/drivers/iommu/bcm2712-iommu-cache.c b/drivers/iommu/bcm2712-iommu-cache.c
 new file mode 100644
-index 000000000000..8ed436943b83
+index 0000000000000..8ed436943b830
 --- /dev/null
 +++ b/drivers/iommu/bcm2712-iommu-cache.c
 @@ -0,0 +1,84 @@
@@ -1844,7 +1791,7 @@ index 000000000000..8ed436943b83
 +builtin_platform_driver(bcm2712_iommu_cache_driver);
 diff --git a/drivers/iommu/bcm2712-iommu-cache.h b/drivers/iommu/bcm2712-iommu-cache.h
 new file mode 100644
-index 000000000000..d2f7851831cc
+index 0000000000000..d2f7851831ccb
 --- /dev/null
 +++ b/drivers/iommu/bcm2712-iommu-cache.h
 @@ -0,0 +1,9 @@
@@ -1859,7 +1806,7 @@ index 000000000000..d2f7851831cc
 +#endif
 diff --git a/drivers/iommu/bcm2712-iommu.c b/drivers/iommu/bcm2712-iommu.c
 new file mode 100644
-index 000000000000..301855475c88
+index 0000000000000..301855475c88b
 --- /dev/null
 +++ b/drivers/iommu/bcm2712-iommu.c
 @@ -0,0 +1,550 @@
@@ -2414,7 +2361,7 @@ index 000000000000..301855475c88
 +MODULE_AUTHOR("Daniel Drake <dan@reactivated.net>");
 +MODULE_DESCRIPTION("Broadcom BCM2712 IOMMU driver");
 diff --git a/drivers/iommu/generic_pt/.kunitconfig b/drivers/iommu/generic_pt/.kunitconfig
-index 0bb98fe581fe..a3da74328f12 100644
+index 0bb98fe581fe9..a3da74328f12f 100644
 --- a/drivers/iommu/generic_pt/.kunitconfig
 +++ b/drivers/iommu/generic_pt/.kunitconfig
 @@ -7,6 +7,7 @@ CONFIG_IOMMU_PT_AMDV1=y
@@ -2426,7 +2373,7 @@ index 0bb98fe581fe..a3da74328f12 100644
  
  CONFIG_IOMMUFD=y
 diff --git a/drivers/iommu/generic_pt/Kconfig b/drivers/iommu/generic_pt/Kconfig
-index f4ed1add58b7..2a81dac960ac 100644
+index f4ed1add58b74..2a81dac960ac0 100644
 --- a/drivers/iommu/generic_pt/Kconfig
 +++ b/drivers/iommu/generic_pt/Kconfig
 @@ -72,6 +72,15 @@ config IOMMU_PT_X86_64
@@ -2454,7 +2401,7 @@ index f4ed1add58b7..2a81dac960ac 100644
  	help
  	  Enable kunit tests for GENERIC_PT and IOMMU_PT that covers all the
 diff --git a/drivers/iommu/generic_pt/fmt/Makefile b/drivers/iommu/generic_pt/fmt/Makefile
-index e308760d02b7..a43f3b81d2db 100644
+index e308760d02b7d..a43f3b81d2dbc 100644
 --- a/drivers/iommu/generic_pt/fmt/Makefile
 +++ b/drivers/iommu/generic_pt/fmt/Makefile
 @@ -9,6 +9,8 @@ iommu_pt_fmt-$(CONFIG_IOMMU_PT_RISCV64) += riscv64
@@ -2468,7 +2415,7 @@ index e308760d02b7..a43f3b81d2db 100644
  obj-$(2) += iommu_$(1).o
 diff --git a/drivers/iommu/generic_pt/fmt/bcm2712.h b/drivers/iommu/generic_pt/fmt/bcm2712.h
 new file mode 100644
-index 000000000000..2c5b034441c1
+index 0000000000000..2c5b034441c14
 --- /dev/null
 +++ b/drivers/iommu/generic_pt/fmt/bcm2712.h
 @@ -0,0 +1,288 @@
@@ -2762,7 +2709,7 @@ index 000000000000..2c5b034441c1
 +#endif
 diff --git a/drivers/iommu/generic_pt/fmt/defs_bcm2712.h b/drivers/iommu/generic_pt/fmt/defs_bcm2712.h
 new file mode 100644
-index 000000000000..f1d983be1716
+index 0000000000000..f1d983be17165
 --- /dev/null
 +++ b/drivers/iommu/generic_pt/fmt/defs_bcm2712.h
 @@ -0,0 +1,18 @@
@@ -2786,7 +2733,7 @@ index 000000000000..f1d983be1716
 +#endif
 diff --git a/drivers/iommu/generic_pt/fmt/iommu_bcm2712.c b/drivers/iommu/generic_pt/fmt/iommu_bcm2712.c
 new file mode 100644
-index 000000000000..43fbc3cf3adc
+index 0000000000000..43fbc3cf3adcb
 --- /dev/null
 +++ b/drivers/iommu/generic_pt/fmt/iommu_bcm2712.c
 @@ -0,0 +1,6 @@
@@ -2797,7 +2744,7 @@ index 000000000000..43fbc3cf3adc
 +#include <linux/generic_pt/iommu.h>
 +#include "iommu_template.h"
 diff --git a/drivers/iommu/generic_pt/kunit_iommu_pt.h b/drivers/iommu/generic_pt/kunit_iommu_pt.h
-index ece1c9b8c55d..9fc71db74234 100644
+index ece1c9b8c55d3..9fc71db74234d 100644
 --- a/drivers/iommu/generic_pt/kunit_iommu_pt.h
 +++ b/drivers/iommu/generic_pt/kunit_iommu_pt.h
 @@ -403,7 +403,7 @@ static void test_pgsize_boundary(struct kunit *test)
@@ -2810,7 +2757,7 @@ index ece1c9b8c55d..9fc71db74234 100644
  
  /* See https://lore.kernel.org/r/20250826143816.38686-1-eugkoira@amazon.com */
 diff --git a/drivers/iommu/iommu.c b/drivers/iommu/iommu.c
-index cd1bca7ede9a..821027f45794 100644
+index cd1bca7ede9af..821027f457940 100644
 --- a/drivers/iommu/iommu.c
 +++ b/drivers/iommu/iommu.c
 @@ -8,6 +8,7 @@
@@ -2850,7 +2797,7 @@ index cd1bca7ede9a..821027f45794 100644
   * iommu_setup_default_domain - Set the default_domain for the group
   * @group: Group to change
 diff --git a/drivers/media/i2c/cvs/Kconfig b/drivers/media/i2c/cvs/Kconfig
-index 4309d20dd726..f482f1ccc38a 100644
+index 4309d20dd7263..f482f1ccc38a8 100644
 --- a/drivers/media/i2c/cvs/Kconfig
 +++ b/drivers/media/i2c/cvs/Kconfig
 @@ -4,6 +4,7 @@ config VIDEO_INTEL_CVS
@@ -2862,7 +2809,7 @@ index 4309d20dd726..f482f1ccc38a 100644
  	select VIDEO_V4L2_SUBDEV_API
  	select V4L2_FWNODE
 diff --git a/drivers/media/i2c/cvs/core.c b/drivers/media/i2c/cvs/core.c
-index 8d857bbd8ab5..d9c51e1c0fb5 100644
+index 8d857bbd8ab51..d9c51e1c0fb5d 100644
 --- a/drivers/media/i2c/cvs/core.c
 +++ b/drivers/media/i2c/cvs/core.c
 @@ -21,7 +21,6 @@
@@ -2905,7 +2852,7 @@ index 8d857bbd8ab5..d9c51e1c0fb5 100644
  		ipu = pci_get_device(icvs_ipu7_tbl[i].vendor,
  				     icvs_ipu7_tbl[i].device, NULL);
 diff --git a/drivers/media/i2c/cvs/v4l2.c b/drivers/media/i2c/cvs/v4l2.c
-index 863112cde266..e2104ed2b932 100644
+index 863112cde2665..e2104ed2b932b 100644
 --- a/drivers/media/i2c/cvs/v4l2.c
 +++ b/drivers/media/i2c/cvs/v4l2.c
 @@ -72,19 +72,6 @@ static int csi_set_link_cfg(struct icvs *ctx, u64 link_freq)
@@ -3047,7 +2994,7 @@ index 863112cde266..e2104ed2b932 100644
  {
  	struct v4l2_ctrl *privacy_ctrl;
 diff --git a/drivers/media/pci/intel/ipu-bridge.c b/drivers/media/pci/intel/ipu-bridge.c
-index 4d292ee2be59..1a6f41ee3667 100644
+index 4d292ee2be595..1a6f41ee36674 100644
 --- a/drivers/media/pci/intel/ipu-bridge.c
 +++ b/drivers/media/pci/intel/ipu-bridge.c
 @@ -8,6 +8,7 @@
@@ -3409,48 +3356,8 @@ index 4d292ee2be59..1a6f41ee3667 100644
  	bridge->parse_sensor_fwnode = parse_sensor_fwnode;
  
  	ret = software_node_register(&bridge->ipu_hid_node);
-diff --git a/drivers/media/pci/intel/ivsc/mei_csi.c b/drivers/media/pci/intel/ivsc/mei_csi.c
-index c2917e156345..e95922fea4e9 100644
---- a/drivers/media/pci/intel/ivsc/mei_csi.c
-+++ b/drivers/media/pci/intel/ivsc/mei_csi.c
-@@ -30,6 +30,7 @@
- #include <media/ipu6-pci-table.h>
- #include <media/v4l2-async.h>
- #include <media/v4l2-ctrls.h>
-+#include <media/v4l2-device.h>
- #include <media/v4l2-fwnode.h>
- #include <media/v4l2-subdev.h>
- 
-@@ -513,7 +514,7 @@ static int mei_csi_notify_bound(struct v4l2_async_notifier *notifier,
- 				struct v4l2_async_connection *asd)
- {
- 	struct mei_csi *csi = notifier_to_csi(notifier);
--	int pad;
-+	int pad, ret;
- 
- 	pad = media_entity_get_fwnode_pad(&subdev->entity, asd->match.fwnode,
- 					  MEDIA_PAD_FL_SOURCE);
-@@ -522,10 +523,14 @@ static int mei_csi_notify_bound(struct v4l2_async_notifier *notifier,
- 
- 	csi->remote = &subdev->entity.pads[pad];
- 
--	return media_create_pad_link(&subdev->entity, pad,
--				     &csi->subdev.entity, CSI_PAD_SINK,
--				     MEDIA_LNK_FL_ENABLED |
--				     MEDIA_LNK_FL_IMMUTABLE);
-+	ret = media_create_pad_link(&subdev->entity, pad,
-+				    &csi->subdev.entity, CSI_PAD_SINK,
-+				    MEDIA_LNK_FL_ENABLED |
-+				    MEDIA_LNK_FL_IMMUTABLE);
-+	if (ret)
-+		return ret;
-+
-+	return v4l2_device_register_subdev_nodes(subdev->v4l2_dev);
- }
- 
- static void mei_csi_notify_unbind(struct v4l2_async_notifier *notifier,
 diff --git a/drivers/pci/quirks.c b/drivers/pci/quirks.c
-index 50fcb6675357..bd550bff795f 100644
+index 96552a5c9d7bb..a6cda8aa2294d 100644
 --- a/drivers/pci/quirks.c
 +++ b/drivers/pci/quirks.c
 @@ -4534,6 +4534,30 @@ static void quirk_aspeed_pci_bridge_no_alias(struct pci_dev *pdev)
@@ -3485,7 +3392,7 @@ index 50fcb6675357..bd550bff795f 100644
   * Intersil/Techwell TW686[4589]-based video capture cards have an empty (zero)
   * class code.  Fix it.
 diff --git a/drivers/pwm/Kconfig b/drivers/pwm/Kconfig
-index 729776086879..523789e82355 100644
+index 7297760868790..523789e82355e 100644
 --- a/drivers/pwm/Kconfig
 +++ b/drivers/pwm/Kconfig
 @@ -637,6 +637,13 @@ config PWM_ROCKCHIP
@@ -3503,7 +3410,7 @@ index 729776086879..523789e82355 100644
  	tristate "Samsung PWM support"
  	depends on PLAT_SAMSUNG || ARCH_S5PV210 || ARCH_EXYNOS || COMPILE_TEST
 diff --git a/drivers/pwm/Makefile b/drivers/pwm/Makefile
-index 5630a521a7cf..c07fd24f69f3 100644
+index 5630a521a7cff..c07fd24f69f39 100644
 --- a/drivers/pwm/Makefile
 +++ b/drivers/pwm/Makefile
 @@ -57,6 +57,7 @@ obj-$(CONFIG_PWM_RENESAS_RZG2L_GPT)	+= pwm-rzg2l-gpt.o
@@ -3516,7 +3423,7 @@ index 5630a521a7cf..c07fd24f69f3 100644
  obj-$(CONFIG_PWM_SL28CPLD)	+= pwm-sl28cpld.o
 diff --git a/drivers/pwm/pwm-rp1.c b/drivers/pwm/pwm-rp1.c
 new file mode 100644
-index 000000000000..d4b13fba8d23
+index 0000000000000..d4b13fba8d236
 --- /dev/null
 +++ b/drivers/pwm/pwm-rp1.c
 @@ -0,0 +1,428 @@
@@ -3949,7 +3856,7 @@ index 000000000000..d4b13fba8d23
 +MODULE_AUTHOR("Andrea della Porta <andrea.porta@suse.com>");
 +MODULE_LICENSE("GPL");
 diff --git a/drivers/rtc/Kconfig b/drivers/rtc/Kconfig
-index dcf9bdaeacb0..ea8b34772718 100644
+index dcf9bdaeacb01..ea8b347727185 100644
 --- a/drivers/rtc/Kconfig
 +++ b/drivers/rtc/Kconfig
 @@ -2020,6 +2020,18 @@ config RTC_DRV_R7301
@@ -3972,7 +3879,7 @@ index dcf9bdaeacb0..ea8b34772718 100644
  	tristate "STM32 RTC"
  	select REGMAP_MMIO
 diff --git a/drivers/rtc/Makefile b/drivers/rtc/Makefile
-index 0347645b021f..46f1a0fc2416 100644
+index 0347645b021f8..46f1a0fc24165 100644
 --- a/drivers/rtc/Makefile
 +++ b/drivers/rtc/Makefile
 @@ -144,6 +144,7 @@ obj-$(CONFIG_RTC_DRV_PS3)	+= rtc-ps3.o
@@ -3985,7 +3892,7 @@ index 0347645b021f..46f1a0fc2416 100644
  obj-$(CONFIG_RTC_DRV_RK808)	+= rtc-rk808.o
 diff --git a/drivers/rtc/rtc-raspberrypi.c b/drivers/rtc/rtc-raspberrypi.c
 new file mode 100644
-index 000000000000..0547a96c62ac
+index 0000000000000..0547a96c62ac4
 --- /dev/null
 +++ b/drivers/rtc/rtc-raspberrypi.c
 @@ -0,0 +1,278 @@
@@ -4268,7 +4175,7 @@ index 000000000000..0547a96c62ac
 +MODULE_DESCRIPTION("Raspberry Pi RTC driver");
 +MODULE_LICENSE("Dual BSD/GPL");
 diff --git a/drivers/usb/core/hub.c b/drivers/usb/core/hub.c
-index b446905b48be..20e60bc403b4 100644
+index b446905b48be7..20e60bc403b43 100644
 --- a/drivers/usb/core/hub.c
 +++ b/drivers/usb/core/hub.c
 @@ -5912,6 +5912,13 @@ static void hub_event(struct work_struct *work)
@@ -4285,8 +4192,39 @@ index b446905b48be..20e60bc403b4 100644
  	/* Lock the device, then check to see if we were
  	 * disconnected while waiting for the lock to succeed. */
  	usb_lock_device(hdev);
+diff --git a/drivers/usb/host/pci-quirks.c b/drivers/usb/host/pci-quirks.c
+index b452846ab2309..99edd0a99164a 100644
+--- a/drivers/usb/host/pci-quirks.c
++++ b/drivers/usb/host/pci-quirks.c
+@@ -1201,11 +1201,10 @@ static void quirk_usb_handoff_xhci(struct pci_dev *pdev)
+ 			 && pdev->device == 0x0014)) {
+ 		val = (val | XHCI_HC_OS_OWNED) & ~XHCI_HC_BIOS_OWNED;
+ 		writel(val, base + ext_cap_offset);
+-	} else {
+-		/*
+-		 * Perform the standard handoff and leave OS ownership set to
+-		 * keep the BIOS at bay during subsequent suspends.
+-		 */
++	}
++
++	/* If the BIOS owns the HC, signal that the OS wants it, and wait */
++	if (val & XHCI_HC_BIOS_OWNED) {
+ 		writel(val | XHCI_HC_OS_OWNED, base + ext_cap_offset);
+ 
+ 		/* Wait for 1 second with 10 microsecond polling interval */
+@@ -1220,9 +1219,7 @@ static void quirk_usb_handoff_xhci(struct pci_dev *pdev)
+ 			dev_warn(&pdev->dev,
+ 				 "xHCI BIOS handoff failed (BIOS bug ?) %08x\n",
+ 				 val);
+-			writel((val | XHCI_HC_OS_OWNED) &
+-			       ~XHCI_HC_BIOS_OWNED,
+-			       base + ext_cap_offset);
++			writel(val & ~XHCI_HC_BIOS_OWNED, base + ext_cap_offset);
+ 		}
+ 	}
+ 
 diff --git a/include/linux/crypto.h b/include/linux/crypto.h
-index b7c97f1c47c9..0a484f45b24a 100644
+index b7c97f1c47c92..0a484f45b24a9 100644
 --- a/include/linux/crypto.h
 +++ b/include/linux/crypto.h
 @@ -152,6 +152,8 @@
@@ -4299,7 +4237,7 @@ index b7c97f1c47c9..0a484f45b24a 100644
   * Miscellaneous stuff.
   */
 diff --git a/include/linux/efi.h b/include/linux/efi.h
-index 7cfe85e6b0b4..7a470b03077b 100644
+index 7cfe85e6b0b41..7a470b03077b8 100644
 --- a/include/linux/efi.h
 +++ b/include/linux/efi.h
 @@ -45,6 +45,8 @@ struct screen_info;
@@ -4367,7 +4305,7 @@ index 7cfe85e6b0b4..7a470b03077b 100644
  enum efi_secureboot_mode efi_get_secureboot_mode(efi_get_variable_t *get_var)
  {
 diff --git a/include/linux/generic_pt/common.h b/include/linux/generic_pt/common.h
-index 07ef1c8341a4..1b39b27f0cfa 100644
+index 07ef1c8341a4f..1b39b27f0cfa8 100644
 --- a/include/linux/generic_pt/common.h
 +++ b/include/linux/generic_pt/common.h
 @@ -213,4 +213,10 @@ enum {
@@ -4382,7 +4320,7 @@ index 07ef1c8341a4..1b39b27f0cfa 100644
 +
  #endif
 diff --git a/include/linux/generic_pt/iommu.h b/include/linux/generic_pt/iommu.h
-index dd0edd02a48a..13ebb72a67de 100644
+index dd0edd02a48a2..13ebb72a67de3 100644
 --- a/include/linux/generic_pt/iommu.h
 +++ b/include/linux/generic_pt/iommu.h
 @@ -346,6 +346,18 @@ struct pt_iommu_x86_64_hw_info {
@@ -4405,7 +4343,7 @@ index dd0edd02a48a..13ebb72a67de 100644
  #undef IOMMU_FORMAT
  #endif
 diff --git a/include/linux/lsm_hook_defs.h b/include/linux/lsm_hook_defs.h
-index 65c9609ec207..2cc243ec73f6 100644
+index 65c9609ec2077..2cc243ec73f62 100644
 --- a/include/linux/lsm_hook_defs.h
 +++ b/include/linux/lsm_hook_defs.h
 @@ -456,6 +456,7 @@ LSM_HOOK(int, 0, bpf_token_capable, const struct bpf_token *token, int cap)
@@ -4417,7 +4355,7 @@ index 65c9609ec207..2cc243ec73f6 100644
  LSM_HOOK(int, 0, perf_event_open, int type)
  LSM_HOOK(int, 0, perf_event_alloc, struct perf_event *event)
 diff --git a/include/linux/security.h b/include/linux/security.h
-index 153e9043058f..2ee3a8990968 100644
+index 153e9043058f8..2ee3a8990968a 100644
 --- a/include/linux/security.h
 +++ b/include/linux/security.h
 @@ -2439,4 +2439,13 @@ static inline void security_initramfs_populated(void)
@@ -4435,7 +4373,7 @@ index 153e9043058f..2ee3a8990968 100644
 +
  #endif /* ! __LINUX_SECURITY_H */
 diff --git a/include/media/ipu-bridge.h b/include/media/ipu-bridge.h
-index 16fac765456e..3ef94c2b7678 100644
+index 16fac765456e8..3ef94c2b76789 100644
 --- a/include/media/ipu-bridge.h
 +++ b/include/media/ipu-bridge.h
 @@ -17,13 +17,28 @@
@@ -4548,7 +4486,7 @@ index 16fac765456e..3ef94c2b7678 100644
  #define ipu_bridge_init(dev, parse_sensor_fwnode)	(0)
  static inline int ipu_bridge_instantiate_vcm(struct device *s) { return 0; }
 diff --git a/include/soc/bcm2835/raspberrypi-firmware.h b/include/soc/bcm2835/raspberrypi-firmware.h
-index 975bef529854..8c3d43977a03 100644
+index 975bef529854a..8c3d43977a031 100644
 --- a/include/soc/bcm2835/raspberrypi-firmware.h
 +++ b/include/soc/bcm2835/raspberrypi-firmware.h
 @@ -75,6 +75,7 @@ enum rpi_firmware_property_tag {
@@ -4568,7 +4506,7 @@ index 975bef529854..8c3d43977a03 100644
  	/* Dispmanx TAGS */
  	RPI_FIRMWARE_FRAMEBUFFER_ALLOCATE =                   0x00040001,
 diff --git a/kernel/module/signing.c b/kernel/module/signing.c
-index 590ba29c85ab..02153d857531 100644
+index 590ba29c85aba..02153d857531d 100644
 --- a/kernel/module/signing.c
 +++ b/kernel/module/signing.c
 @@ -61,10 +61,17 @@ int mod_verify_sig(const void *mod, struct load_info *info)
@@ -4591,7 +4529,7 @@ index 590ba29c85ab..02153d857531 100644
  
  int module_sig_check(struct load_info *info, int flags)
 diff --git a/scripts/Makefile.lib b/scripts/Makefile.lib
-index 0a4fdd8bd975..dcb12dad419f 100644
+index 0a4fdd8bd975d..dcb12dad419fe 100644
 --- a/scripts/Makefile.lib
 +++ b/scripts/Makefile.lib
 @@ -207,7 +207,10 @@ objtool-args-$(CONFIG_STACK_VALIDATION)			+= --stackval
@@ -4606,7 +4544,7 @@ index 0a4fdd8bd975..dcb12dad419f 100644
  objtool-args = $(objtool-args-y)					\
  	$(if $(delay-objtool), --link)					\
 diff --git a/scripts/tags.sh b/scripts/tags.sh
-index 41e38df96984..d35505058ebb 100755
+index 41e38df969840..d35505058ebb1 100755
 --- a/scripts/tags.sh
 +++ b/scripts/tags.sh
 @@ -16,6 +16,8 @@ fi
@@ -4619,7 +4557,7 @@ index 41e38df96984..d35505058ebb 100755
  # ignore arbitrary directories
  if [ -n "${IGNORE_DIRS}" ]; then
 diff --git a/security/integrity/platform_certs/load_uefi.c b/security/integrity/platform_certs/load_uefi.c
-index c0d6948446c3..bed56532e206 100644
+index c0d6948446c30..bed56532e206c 100644
 --- a/security/integrity/platform_certs/load_uefi.c
 +++ b/security/integrity/platform_certs/load_uefi.c
 @@ -74,7 +74,8 @@ static __init void *get_cert_list(efi_char16_t *name, efi_guid_t *guid,
@@ -4643,7 +4581,7 @@ index c0d6948446c3..bed56532e206 100644
  	}
  
 diff --git a/security/lockdown/Kconfig b/security/lockdown/Kconfig
-index e84ddf484010..d0501353a4b9 100644
+index e84ddf4840101..d0501353a4b95 100644
 --- a/security/lockdown/Kconfig
 +++ b/security/lockdown/Kconfig
 @@ -16,6 +16,19 @@ config SECURITY_LOCKDOWN_LSM_EARLY
@@ -4667,7 +4605,7 @@ index e84ddf484010..d0501353a4b9 100644
  	prompt "Kernel default lockdown mode"
  	default LOCK_DOWN_KERNEL_FORCE_NONE
 diff --git a/security/lockdown/lockdown.c b/security/lockdown/lockdown.c
-index 8d46886d2cca..14a9cdff942b 100644
+index 8d46886d2cca0..14a9cdff942b9 100644
 --- a/security/lockdown/lockdown.c
 +++ b/security/lockdown/lockdown.c
 @@ -72,6 +72,17 @@ static int lockdown_is_locked_down(enum lockdown_reason what)
@@ -4690,7 +4628,7 @@ index 8d46886d2cca..14a9cdff942b 100644
  };
 diff --git a/tools/testing/selftests/bpf/DENYLIST.rhel b/tools/testing/selftests/bpf/DENYLIST.rhel
 new file mode 100644
-index 000000000000..9424a83c6f48
+index 0000000000000..9424a83c6f489
 --- /dev/null
 +++ b/tools/testing/selftests/bpf/DENYLIST.rhel
 @@ -0,0 +1,76 @@
@@ -4771,7 +4709,7 @@ index 000000000000..9424a83c6f48
 +test_bpffs                                       # needs CONFIG_BPF_PRELOAD
 +tunnel                                           # needs CONFIG_NET_FOU
 diff --git a/tools/testing/selftests/bpf/Makefile b/tools/testing/selftests/bpf/Makefile
-index 81c5db5f57fb..56f0a4ac62dd 100644
+index 81c5db5f57fb4..56f0a4ac62dd9 100644
 --- a/tools/testing/selftests/bpf/Makefile
 +++ b/tools/testing/selftests/bpf/Makefile
 @@ -531,8 +531,8 @@ LSKELS := fexit_sleep.c trace_printk.c trace_vprintk.c map_ptr_kern.c 	\
@@ -4786,7 +4724,7 @@ index 81c5db5f57fb..56f0a4ac62dd 100644
  
  test_static_linked.skel.h-deps := test_static_linked1.bpf.o test_static_linked2.bpf.o
 diff --git a/tools/testing/selftests/bpf/prog_tests/ksyms_btf.c b/tools/testing/selftests/bpf/prog_tests/ksyms_btf.c
-index 1d7a2f1e0731..b22f3a9cb8b8 100644
+index 1d7a2f1e07317..b22f3a9cb8b80 100644
 --- a/tools/testing/selftests/bpf/prog_tests/ksyms_btf.c
 +++ b/tools/testing/selftests/bpf/prog_tests/ksyms_btf.c
 @@ -7,7 +7,6 @@

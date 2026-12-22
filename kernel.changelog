@@ -1,3 +1,9 @@
+* Sat Dec 19 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.10-0]
+- Config update for stable (Justin M. Forbes)
+- Revert "usb: pci-quirks: always assert xHCI OS ownership" (Mario Limonciello)
+- Linux v7.3.10
+Resolves: 
+
 * Mon Dec 14 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.9-0]
 - hwmon: (dell-smm) Add Dell Pro Precision 7 16 PW716260 to fan control whitelist (Shady Abu-Hussein)
 - interconnect: qcom: sc8280xp: Keep CN1 and PCI0 alive in the wake set (Xilin Wu)
