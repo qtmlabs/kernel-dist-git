@@ -169,18 +169,18 @@ Summary: The Linux kernel
 #  unreleased kernel development snapshot.
 %global released_kernel 1
 %define buildid .1
-%define specrpmversion 7.3.10
-%define specversion 7.3.10
+%define specrpmversion 7.3.11
+%define specversion 7.3.11
 %define patchversion 7.3
 %define pkgrelease 300
 %define kversion 7
-%define tarfile_release 7.3.10
+%define tarfile_release 7.3.11
 # This is needed to do merge window version magic
 %define patchlevel 3
 # This allows pkg_release to have configurable %%{?dist} tag
 %define specrelease 300%{?buildid}%{?dist}
 # This defines the kabi tarball version
-%define kabiversion 7.3.10
+%define kabiversion 7.3.11
 
 # If this variable is set to 1, a bpf selftests build failure will cause a
 # fatal kernel package build error
@@ -4829,6 +4829,9 @@ fi\
 #
 #
 %changelog
+* Wed Dec 23 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.11-0]
+- Linux v7.3.11
+
 * Sat Dec 19 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.10-0]
 - Config update for stable (Justin M. Forbes)
 - Revert "usb: pci-quirks: always assert xHCI OS ownership" (Mario Limonciello)

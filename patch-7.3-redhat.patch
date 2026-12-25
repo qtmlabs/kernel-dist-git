@@ -17,7 +17,6 @@
  arch/s390/kernel/setup.c                           |   4 +
  arch/x86/kernel/setup.c                            |  22 +-
  crypto/akcipher.c                                  |   3 +-
- crypto/algif_hash.c                                |   2 +-
  crypto/dh.c                                        |  25 +
  crypto/seqiv.c                                     |  15 +-
  crypto/sig.c                                       |   3 +-
@@ -62,7 +61,6 @@
  drivers/rtc/Makefile                               |   1 +
  drivers/rtc/rtc-raspberrypi.c                      | 278 +++++++++++
  drivers/usb/core/hub.c                             |   7 +
- drivers/usb/host/pci-quirks.c                      |  13 +-
  include/linux/crypto.h                             |   2 +
  include/linux/efi.h                                |  22 +-
  include/linux/generic_pt/common.h                  |   6 +
@@ -80,7 +78,7 @@
  tools/testing/selftests/bpf/DENYLIST.rhel          |  76 +++
  tools/testing/selftests/bpf/Makefile               |   4 +-
  tools/testing/selftests/bpf/prog_tests/ksyms_btf.c |  31 --
- 82 files changed, 3022 insertions(+), 227 deletions(-)
+ 80 files changed, 3016 insertions(+), 218 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml b/Documentation/devicetree/bindings/arm/bcm/bcm2835.yaml
 index 2729a542c4f35..7ad6583f7fae0 100644
@@ -315,7 +313,7 @@ index 782389bd5cd3d..33671e98b8240 100644
  M:	Florian Fainelli <florian.fainelli@broadcom.com>
  M:	Ray Jui <rjui@broadcom.com>
 diff --git a/Makefile b/Makefile
-index ffe0993fbed44..e6b6a064040ba 100644
+index 182a83fc2b729..397cf916d3d4f 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -359,6 +359,17 @@ ifneq ($(filter install,$(MAKECMDGOALS)),)
@@ -336,7 +334,7 @@ index ffe0993fbed44..e6b6a064040ba 100644
  ifdef mixed-build
  # ===========================================================================
  # We're called with mixed targets (*config and build targets).
-@@ -1450,6 +1461,8 @@ uapi-asm-generic:
+@@ -1453,6 +1464,8 @@ uapi-asm-generic:
  # Generate some files
  # ---------------------------------------------------------------------------
  
@@ -345,7 +343,7 @@ index ffe0993fbed44..e6b6a064040ba 100644
  # KERNELRELEASE can change from a few different places, meaning version.h
  # needs to be updated, so this check is forced on all builds
  
-@@ -1474,7 +1487,13 @@ define filechk_version.h
+@@ -1477,7 +1490,13 @@ define filechk_version.h
  	((c) > 255 ? 255 : (c)))';                                       \
  	echo \#define LINUX_VERSION_MAJOR $(VERSION);                    \
  	echo \#define LINUX_VERSION_PATCHLEVEL $(PATCHLEVEL);            \
@@ -360,7 +358,7 @@ index ffe0993fbed44..e6b6a064040ba 100644
  endef
  
  $(version_h): private PATCHLEVEL := $(or $(PATCHLEVEL), 0)
-@@ -2151,6 +2170,23 @@ endif
+@@ -2154,6 +2173,23 @@ endif
  
  ifdef CONFIG_MODULES
  
@@ -954,19 +952,6 @@ index 630bb19738beb..8da7eedce31e4 100644
  	if (!alg->set_priv_key)
  		alg->set_priv_key = akcipher_default_set_key;
  
-diff --git a/crypto/algif_hash.c b/crypto/algif_hash.c
-index 6e8b5fb82a7f1..0d3ec5760de60 100644
---- a/crypto/algif_hash.c
-+++ b/crypto/algif_hash.c
-@@ -23,7 +23,7 @@ static const struct af_alg_allowlist_entry hash_allowlist[] = {
- 	{ "hmac(sha224)" }, /* iwd */
- 	{ "hmac(sha256)" }, /* iwd */
- 	{ "hmac(sha384)" }, /* iwd */
--	{ "hmac(sha512)" }, /* iwd, sha512hmac */
-+	{ "hmac(sha512)", AF_ALG_UNPRIVILEGED }, /* iwd, sha512hmac */
- 	{ "md4" }, /* iwd */
- 	{ "md5" }, /* iwd */
- 	{ "sha1", AF_ALG_UNPRIVILEGED }, /* iwd, iproute2 < 7.0 */
 diff --git a/crypto/dh.c b/crypto/dh.c
 index 7ad4768716c89..01ccc24db074a 100644
 --- a/crypto/dh.c
@@ -4192,37 +4177,6 @@ index b446905b48be7..20e60bc403b43 100644
  	/* Lock the device, then check to see if we were
  	 * disconnected while waiting for the lock to succeed. */
  	usb_lock_device(hdev);
-diff --git a/drivers/usb/host/pci-quirks.c b/drivers/usb/host/pci-quirks.c
-index b452846ab2309..99edd0a99164a 100644
---- a/drivers/usb/host/pci-quirks.c
-+++ b/drivers/usb/host/pci-quirks.c
-@@ -1201,11 +1201,10 @@ static void quirk_usb_handoff_xhci(struct pci_dev *pdev)
- 			 && pdev->device == 0x0014)) {
- 		val = (val | XHCI_HC_OS_OWNED) & ~XHCI_HC_BIOS_OWNED;
- 		writel(val, base + ext_cap_offset);
--	} else {
--		/*
--		 * Perform the standard handoff and leave OS ownership set to
--		 * keep the BIOS at bay during subsequent suspends.
--		 */
-+	}
-+
-+	/* If the BIOS owns the HC, signal that the OS wants it, and wait */
-+	if (val & XHCI_HC_BIOS_OWNED) {
- 		writel(val | XHCI_HC_OS_OWNED, base + ext_cap_offset);
- 
- 		/* Wait for 1 second with 10 microsecond polling interval */
-@@ -1220,9 +1219,7 @@ static void quirk_usb_handoff_xhci(struct pci_dev *pdev)
- 			dev_warn(&pdev->dev,
- 				 "xHCI BIOS handoff failed (BIOS bug ?) %08x\n",
- 				 val);
--			writel((val | XHCI_HC_OS_OWNED) &
--			       ~XHCI_HC_BIOS_OWNED,
--			       base + ext_cap_offset);
-+			writel(val & ~XHCI_HC_BIOS_OWNED, base + ext_cap_offset);
- 		}
- 	}
- 
 diff --git a/include/linux/crypto.h b/include/linux/crypto.h
 index b7c97f1c47c92..0a484f45b24a9 100644
 --- a/include/linux/crypto.h
